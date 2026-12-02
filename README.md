@@ -1,6 +1,6 @@
 # Rain World API
 
-Rain World API is a C# mod intended to let local programs
+Rain World API is a C# mod intended to let local python programs
 observe and control Rain World.
 
 Its initial purpose is to connect the game to Machine World's
