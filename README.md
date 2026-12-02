@@ -1,2 +1,31 @@
-# Rain-World-API
-A C# mod that allows local programs to read Rain World's game data and control the game.
+# Rain World API
+
+Rain World API is a C# mod intended to let local programs
+observe and control Rain World.
+
+Its initial purpose is to connect the game to Machine World's
+Python training system.
+
+## Current status
+
+Early development. An earlier prototype was built with substantial
+AI coding assistance. I am rebuilding the project from scratch with no AI generated code.
+
+## Initial goals
+
+- Read the player's position and nearby level geometry.
+- Send movement and action inputs from Python.
+- Reset a simple training scenario.
+- Advance gameplay by a controlled number of simulation ticks.
+- Report task completion, failure, and elapsed game ticks.
+
+## Scope
+
+The initial API will provide observations, controls, and training
+environment operations. Neural network training will live in
+Machine World(check out the repo!).
+
+## Requirements
+
+A local installation of Rain World is required.
+The game and its proprietary files are not included.
