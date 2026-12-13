@@ -1,0 +1,11 @@
+{
+	"id": "vink_rw_API",
+	"name": "Rain World API",
+	"version": "0.1.0",
+	"hide_version": true,
+	"authors": "vinkpro3000(barcino76 on steam)",
+	"description": "An api that allows for python programs on your pc to control the game, hopefully will mature into a complete machine learning enviornment",
+	"requirements": ["rwremix"],
+	"requirements_names": ["Rain World Remix"],
+	"checksum_override_version": true
+}
