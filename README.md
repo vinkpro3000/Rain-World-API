@@ -11,6 +11,8 @@ Python training system.
 Early development. An earlier prototype was built with substantial
 AI coding assistance. I am rebuilding the project from scratch with no AI generated code.
 
+Check out my [devlog](devlog.md)!
+
 ## Initial goals
 
 - Read the player's position and nearby level geometry.
@@ -23,7 +25,7 @@ AI coding assistance. I am rebuilding the project from scratch with no AI genera
 
 The initial API will provide observations, controls, and training
 environment operations. Neural network training will live in
-Machine World(check out the repo!).
+[Machine World](https://github.com/vinkpro3000/Machine-world)(check out the repo!).
 
 ## Requirements
 
