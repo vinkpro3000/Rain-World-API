@@ -49,3 +49,29 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 
 - Control all player inputs(for player 1)
 - More flexible format for data transfer(maybe Jsons?)
+
+## 2026/12/18: json implementation and proper player control
+
+**Did**
+
+- rewrote `rw_api_server` and `player_input_override` to support jsons using JsonUtility from Unity.
+- added support for partial to full player control on any and all specified player(even past vanilla's 4 player limit so I actually beat my goal)
+- rewrote `exampleclient` to control players by calling the set_p_inp() function
+
+**Learned**
+
+- Basics of the JsonUtility class
+- How to use dunder methods for the python client
+- How to use Dictionaries in C#
+
+**Problems**
+
+- C# side would translate "None" from python into 0 forcing 100% player control instead of allowing for partial control. Solved it by making the client convert None to 2 and having `player_input_override` auto convert the right inputs back to bools
+- Made the server thread catch and log invalid json inputs instead of crashing
+- assumed JsonUtility could read nested data. The catcher I put for an empty input helped me find and fix the problem way faster than I would've otherwise.
+- forgot to have each message end with a newline(easy fix)
+
+**Next**
+
+- Create a fetch command to grab a specified player's data
+- Have the sever reply to every command even on success
