@@ -9,7 +9,7 @@ Python training system.
 ## Current status
 
 Early development. An earlier prototype was built with substantial
-AI coding assistance. I am rebuilding the project from scratch with no AI generated code.
+AI coding assistance(that prototype was never uploaded here). I am rebuilding the project from scratch with no AI generated code.
 
 Check out my [devlog](devlog.md)!
 
