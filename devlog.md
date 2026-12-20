@@ -74,4 +74,30 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 **Next**
 
 - Create a fetch command to grab a specified player's data
-- Have the sever reply to every command even on success
+- Have the server reply to every command even on success
+
+## 2026/12/19: implemented proper 2 way communication and made the framework for additional commands and command types.
+
+**Did**
+
+- rewrote `rw_api_server` to catch mistakes on the client side and send them back using the planned protocol format Ex: `{"message_id":0,"ok":0,"error":"invalid data"}`
+- rewrote `exampleclient` to expect a response from the server and process it using the handle_msg() function.(even neatly handles errors!)
+- since handle_msg() returns the response as a dict I basically have the groundwork for "get" commands laid out already
+- both `rw_api_server` and `exampleclient` have been restructured to make adding new commands easier in the future.
+
+**Learned**
+
+- How to properly read Jsons in python
+- How to make/format Jsons in C#
+- How to make custom exception types in python
+- To use StreamWriter to make the writing process easier on the server side
+
+**Problems**
+
+- The single switch structure I was using before wouldn't work well once I started adding more command types so I changed it to use several switches that all set values which are finally read and used to build the response Json.
+- Similarly restructured `exampleclient` to handle the sending of the message with handle_msg() instead of having to crawl thru and fix every command I add in the future manually.
+
+**Next**
+
+- Create a fetch command to grab a specified player's data(I laid out the groundwork for that here but I didnt actually create it).
+- Possibly change `exampleclient` to serve as an importable python module instead of just an example for how to make your own custom client.

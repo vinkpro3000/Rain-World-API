@@ -2,6 +2,8 @@ import socket
 import json
 import time
 
+class ResponseError(Exception):
+    pass
 class rw_api:
 
     def __enter__(self):
@@ -14,6 +16,31 @@ class rw_api:
         self.rw = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.rw.connect(("127.0.0.1", self.port))
         self.msg_id = 0
+        self.reader = self.rw.makefile("r")
+
+    def handle_msg(self, sent):
+        self.rw.sendall((json.dumps(sent) + "\n").encode())
+        line = self.reader.readline()
+        if line == "":
+            raise ConnectionResetError("server unexpectedly disconnected!")
+        else:
+            got = json.loads(line)
+            if not got["message_id"] == 0:
+                if (sent["message_id"] == got["message_id"]):
+                    if (got["ok"] == 1):
+                        #success ig
+                        return got
+                    else:
+                        if not (got["error"] == ""):
+                            raise ResponseError(str(got["error"]))
+                        else:
+                            raise ResponseError("unknown/empty error!")
+                else:
+                    raise ResponseError("server returned message_id that didn't match")
+            else:
+                #this and unknown error are problably the scariest errors you can get
+                raise ResponseError("server failed to proccess message" + ' & "' + str(got["error"]) + '"')
+
 
     def set_p_inp(self, player: int, x: int = None, y: int = None, jmp: int = None, thrw: int = None, pckp: int = None):
         #can override specified controller inputs
@@ -26,7 +53,6 @@ class rw_api:
             y = 2
         if x in (-1,0,1,2):
             if y in (-1,0,1,2):
-                    self.msg_id += 1
                     if jmp == None:
                         jmp = 2
                     if thrw == None:
@@ -35,8 +61,11 @@ class rw_api:
                         pckp = 2
                     #the id is so the python script can read data from specific commands and also so u can tell what command caused what to fail.
                     #havent made any read commands tho
+                    self.msg_id += 1
                     data = {"message_id":self.msg_id,"com":"set_p_inp","player":player,"x":x,"y":y,"jmp":jmp,"thrw":thrw,"pckp":pckp}
-                    self.rw.sendall((json.dumps(data) + "\n").encode())
+                    self.handle_msg(data)
+
+
             else:
                 raise ValueError("y exceeded the valid range of -1 to 1!")
         else:

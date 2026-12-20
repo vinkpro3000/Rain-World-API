@@ -1,22 +1,24 @@
 ## Notes:
 jsonutility requires the json to be flat so you can't nest data
 
-server connects to 127.0.0.1 on port 8888
+server connects to and listens to 127.0.0.1 on port 8888
 
 end every message with `\n`(a newline)
 
+I write 7 alot for the message_id examples. its a placeholder. message_id is an int that the server sends back unchanged so the client can be sure its reading the right response.
 ## Protocol example:
 the client sends:
+`{"message_id":7,"com":(command name),etc(everything after this is command specific)}`
 
-{"message_id":7,"com":(command name),etc(everything after this is command specific)}
+if its successful the server returns:
 
-if its successful it doesnt return anything.
+`{"message_id":7,"ok":1,"error":""}`
 
 if it fails the server returns:
 
-{"message_id":7,"ok":0,"error":(the error obv)}
+`{"message_id":7,"ok":0,"error":(the error obv)}`
 
-None of the error/success messages have been implemented yet. This is the current future goal
+if your client ever gets a message_id of 0 that means the server didn't set the message_id to what it should've been indicating an error pretty early on.
 
 ## Existing commands:
 
