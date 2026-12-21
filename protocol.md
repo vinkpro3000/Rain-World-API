@@ -35,5 +35,6 @@ C# auto converts an empty field to a 0 so your client must manually send 2 for e
 
 every command should have a message_id field so you can tell what went thru successfully and what failed
 
-Example msg:
-`{"message_id": 1, "com": "set_p_inp", "player": 0, "x": 1, "y": 0, "jmp": 1, "thrw": 1, "pckp": 1}`
+### get_p_info(player)
+returns:
+il update everything tmrw

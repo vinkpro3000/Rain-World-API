@@ -11,7 +11,9 @@ namespace RainWorldApi;
 public class RW_API: BaseUnityPlugin
 {
     private readonly object inp_lock = new object();
+    private readonly object get_player_lock = new object();
     Dictionary<int, set_p_inp> input_overrides = new Dictionary<int, set_p_inp>();
+    Dictionary<int, get_p_data> player_data = new Dictionary<int, get_p_data>();
     private bool isinit;
     private void Awake()
     {
@@ -59,6 +61,49 @@ public class RW_API: BaseUnityPlugin
         public string error;
     }
 
+     [Serializable]
+    public class get_p_data
+    {
+        public int message_id;
+        public int ok;
+        public int player;
+        public string error;
+
+        public float x1;
+
+        public float y1;
+
+        public float x2;
+
+        public float y2;
+
+        public float x1v;
+
+        public float y1v;
+
+        public float x2v;
+
+        public float y2v;
+
+        public int stunned;
+
+        public string[] inventory;
+
+        public bool dead;
+        public int food;
+
+        public int max_food;
+
+        public string stomach;
+
+        public string bodymode;
+
+        public string anim;
+
+        public int anim_frame;
+        
+    }
+
     private void rw_api_server()
         {
             //i will problably make the port configurable with a remix menu but thats for another day
@@ -82,46 +127,80 @@ public class RW_API: BaseUnityPlugin
                     var line = reader.ReadLine();
                     while (line != null)
                     {
+                        string msg_type = "";
                         int ok = 0;
                         string error = "";
-                        string rjson;
+                        string rjson = "";
                         //make ur client start w an id of 1 so if u ever get a response with an id of 0 u can tell smth is wrong
                         int msg_id = 0;
                         try
                         {
-                            lock (inp_lock)
+                            var msg_header = JsonUtility.FromJson<header>(line);
+                            if (msg_header != null)
                             {
-                                var msg_header = JsonUtility.FromJson<header>(line);
-                                    if (msg_header != null)
+                                msg_id = msg_header.message_id;
+                                if (msg_header.com != null)
+                                {
+                                    switch(msg_header.com)
                                     {
-                                        msg_id = msg_header.message_id;
-                                        if (msg_header.com != null)
-                                        {
-                                            switch(msg_header.com)
+                                        case ("set_p_inp"):
+                                            lock (inp_lock)
                                             {
-                                                case ("set_p_inp"):
-                                                    var msg_data = JsonUtility.FromJson<set_p_inp>(line);
-                                                    input_overrides[msg_data.player] = msg_data;
+                                                //removed the if because it wont fail if the player doesnt exist
+                                                var msg_data = JsonUtility.FromJson<set_p_inp>(line);
+                                                //if (input_overrides.TryGetValue(msg_data.player, out var com))
+                                                //{
+                                                
+                                                msg_type = "set_command";
+                                                input_overrides[msg_data.player] = msg_data;
+                                                ok = 1;
+                                                //}
+                                                //else
+                                                //{
+                                                //     error = "player doesn't exist";
+                                                //    Logger.LogInfo("Client specified non existant player!");
+                                                //}
+                                            }
+                                            break;
+                                        case ("get_p_info"):
+                                            lock (get_player_lock)
+                                            {
+                                                var msg_data = JsonUtility.FromJson<get_p_data>(line);
+                                                if (player_data.TryGetValue(msg_data.player, out var com))
+                                                {
+                                                    msg_type = "send_info";
+                                                    player_data[com.player].message_id = msg_header.message_id;
+                                                    player_data[com.player].player = msg_data.player;
+                                                    player_data[com.player].ok = 1;
                                                     ok = 1;
-                                                    break;
-                                                default:
-                                                    error = "non existant command";
-                                                    Logger.LogInfo("Client sent command that doesn't exist!");
-                                                    break;
-                                            }                                            
-                                        }
-                                        else
-                                        {
-                                            error = "no command specificed";
-                                            Logger.LogInfo("No command was specified!");
-                                        }
-                                    }
-                                    else
-                                    {
-                                        error = "empty msg recieved";
-                                        Logger.LogInfo("Empty msg recieved!");
-                                    }
+                                                    rjson = JsonUtility.ToJson(player_data[msg_data.player]);
+                                                }
+                                                else
+                                                {
+                                                    error = "player doesn't exist";
+                                                    Logger.LogInfo("Client specified non existant player!");
+                                                }
+                                                
+                                            }
+                                            break;
+                                        default:
+                                            error = "non existant command";
+                                            Logger.LogInfo("Client sent command that doesn't exist!");
+                                            break;
+                                    }                                            
+                                }
+                                else
+                                {
+                                    error = "no command specificed";
+                                    Logger.LogInfo("No command was specified!");
+                                }
                             }
+                            else
+                            {
+                                error = "empty msg recieved";
+                                Logger.LogInfo("Empty msg recieved!");
+                            }
+                        
                         }
                         catch (ArgumentException)
                         {
@@ -145,8 +224,22 @@ public class RW_API: BaseUnityPlugin
                                 Logger.LogInfo("how did we get here?");
                                 break;
                         }
-                        var response = new def_response{message_id = msg_id, ok = ok, error = error};
-                        rjson = JsonUtility.ToJson(response);
+                        if (error == "")
+                        {
+                            switch(msg_type)
+                            {
+                                case("send_info"):
+                                    break;
+                                default:
+                                    rjson = JsonUtility.ToJson(new def_response{message_id = msg_id, ok = ok, error = error});
+                                    break;
+
+                            }
+                        }
+                        else
+                        {
+                            rjson = JsonUtility.ToJson(new def_response{message_id = msg_id, ok = ok, error = error});
+                        }
                         writer.WriteLine(rjson);
                         line = reader.ReadLine();
                     }
@@ -168,6 +261,7 @@ public class RW_API: BaseUnityPlugin
             if (isinit) return;
             isinit = true;
             On.Player.checkInput += player_input_override;
+            On.Player.Update += get_player_info;
 
         }
         private void OnDisable()
@@ -175,6 +269,7 @@ public class RW_API: BaseUnityPlugin
         if (!isinit) return;
         isinit = false;
         On.Player.checkInput -= player_input_override;
+        On.Player.Update -= get_player_info;
     }
 
     private void player_input_override(On.Player.orig_checkInput orig, Player self)
@@ -211,6 +306,52 @@ public class RW_API: BaseUnityPlugin
             }
         }
     }
-    
-    
+    private void get_player_info(On.Player.orig_Update orig, Player self, bool eu)
+    {
+        orig(self, eu);
+        lock (get_player_lock)
+        {
+            var player_num = self.playerState.playerNumber;
+            player_data[player_num] = new get_p_data();
+            var player = player_data[player_num];
+            player.player = player_num;
+            player.x1 = self.bodyChunks[0].pos.x;
+            player.y1 = self.bodyChunks[0].pos.y;
+            player.x2 = self.bodyChunks[1].pos.x;
+            player.y2 = self.bodyChunks[1].pos.y;
+            player.x1v = self.bodyChunks[0].vel.x;
+            player.y1v = self.bodyChunks[0].vel.y;
+            player.x2v = self.bodyChunks[1].vel.x;
+            player.y2v = self.bodyChunks[1].vel.y;
+            player.stunned = self.stun;
+            player.dead = self.dead;
+            //if you have more than 2 hands somehow? i hope there arent any mods that add extra stomach/head slots
+            player.inventory = new string[self.grasps.Length];
+            for(int i = 0; i < self.grasps.Length; i++)
+            {
+                if (self.grasps[i] != null)
+                {
+                    player.inventory[i] = self.grasps[i].grabbed.abstractPhysicalObject.type.value;
+                }
+                else
+                {
+                    player.inventory[i] = "";
+                }
+            }
+            if (self.objectInStomach != null)
+            {
+                player.stomach = self.objectInStomach.type.value;
+            }
+            else
+            {
+                player.stomach = "";
+            }
+            player.food = self.FoodInStomach;
+            player.max_food = self.MaxFoodInStomach;
+            player.bodymode = self.bodyMode.value;
+            player.anim = self.animation.value;
+            player.anim_frame = self.animationFrame;
+
+        }
+    }
 }

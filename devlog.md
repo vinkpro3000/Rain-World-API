@@ -80,7 +80,7 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 
 **Did**
 
-- rewrote `rw_api_server` to catch mistakes on the client side and send them back using the planned protocol format Ex: `{"message_id":0,"ok":0,"error":"invalid data"}`
+- rewrote `rw_api_server` to catch mistakes on the client side and send them back using the planned protocol format Ex: `{"message_id":0,"ok":0,"error":"invalid data" }`
 - rewrote `exampleclient` to expect a response from the server and process it using the handle_msg() function.(even neatly handles errors!)
 - since handle_msg() returns the response as a dict I basically have the groundwork for "get" commands laid out already
 - both `rw_api_server` and `exampleclient` have been restructured to make adding new commands easier in the future.
@@ -101,3 +101,5 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 
 - Create a fetch command to grab a specified player's data(I laid out the groundwork for that here but I didnt actually create it).
 - Possibly change `exampleclient` to serve as an importable python module instead of just an example for how to make your own custom client.
+
+## 2026/12/20: quick push before going to bed. actual devlog tmrw

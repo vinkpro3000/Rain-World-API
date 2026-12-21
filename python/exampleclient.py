@@ -73,16 +73,23 @@ class rw_api:
                 raise ValueError("both x and y exceeded the valid range of -1 to 1")
             else:
                 raise ValueError("x exceeded the valid range of -1 to 1")
+    def get_player_info(self, player: int):
+                        #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
+                        self.msg_id += 1
+                        data = {"message_id":self.msg_id,"com":"get_p_info","player":player}
+                        response = self.handle_msg(data)
+                        del response["message_id"]
+                        del response["ok"]
+                        del response["error"]
+                        return response
         
 if __name__ == "__main__":
     with rw_api(8888) as api:
         #example use
         print("started")
         while True:
-            api.set_p_inp(0,1,0,1,1,1)
-            api.set_p_inp(1,-1,0,1,1,1)
-            time.sleep(1)
-            api.set_p_inp(0,-1,0,1,1,1)
-            api.set_p_inp(1,1,0,1,1,1)
-            time.sleep(1)
-            print("looped")
+            if api.get_player_info(0)["x1"] <= 150:
+                 api.set_p_inp(0,1,2,2,2,2)
+            else:
+                 api.set_p_inp(0,-1,2,2,2,2)
+            time.sleep(0.1)
