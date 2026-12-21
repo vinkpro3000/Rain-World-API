@@ -85,11 +85,12 @@ class rw_api:
         
 if __name__ == "__main__":
     with rw_api(8888) as api:
-        #example use
+        #example use. makes the player walk towards an x of 150
         print("started")
         while True:
             if api.get_player_info(0)["x1"] <= 150:
                  api.set_p_inp(0,1,2,2,2,2)
             else:
                  api.set_p_inp(0,-1,2,2,2,2)
-            time.sleep(0.1)
+            print(api.get_player_info(0))
+            time.sleep(0.05)

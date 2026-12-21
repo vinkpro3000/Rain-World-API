@@ -35,6 +35,9 @@ C# auto converts an empty field to a 0 so your client must manually send 2 for e
 
 every command should have a message_id field so you can tell what went thru successfully and what failed
 
+Example msg:
+`{"message_id": 1, "com": "set_p_inp", "player": 0, "x": 1, "y": 0, "jmp": 1, "thrw": 1, "pckp": 1}`
+
 ### get_p_info(player)
-returns:
-il update everything tmrw
+return Ex:
+`{"player": 0, "x1": 508.1931457519531, "y1": 236.75193786621094, "x2": 508.1799621582031, "y2": 219.75193786621094, "x1v": 4.357631683349609, "y1v": -4.641138076782227, "x2v": 4.3427886962890625, "y2v": -12.641130447387695, "stunned": 0, "inventory": ["", ""], "dead": false, "food": 0, "max_food": 5, "stomach": "", "bodymode": "Default", "anim": "None", "anim_frame": 5}`

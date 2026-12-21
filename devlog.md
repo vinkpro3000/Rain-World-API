@@ -80,7 +80,7 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 
 **Did**
 
-- rewrote `rw_api_server` to catch mistakes on the client side and send them back using the planned protocol format Ex: `{"message_id":0,"ok":0,"error":"invalid data" }`
+- rewrote `rw_api_server` to catch mistakes on the client side and send them back using the planned protocol format Ex: `{"message_id":0,"ok":0,"error":"invalid data"}`
 - rewrote `exampleclient` to expect a response from the server and process it using the handle_msg() function.(even neatly handles errors!)
 - since handle_msg() returns the response as a dict I basically have the groundwork for "get" commands laid out already
 - both `rw_api_server` and `exampleclient` have been restructured to make adding new commands easier in the future.
@@ -103,3 +103,28 @@ I'm developing this api so that my future RW projects(foreshadowing Machine Worl
 - Possibly change `exampleclient` to serve as an importable python module instead of just an example for how to make your own custom client.
 
 ## 2026/12/20: quick push before going to bed. actual devlog tmrw
+
+**Did**
+
+- added the get_p_info() to `rw_api_server` and `exampleclient` 
+
+Ex: `{"player": 0, "x1": 508.1931457519531, "y1": 236.75193786621094, "x2": 508.1799621582031, "y2": 219.75193786621094, "x1v": 4.357631683349609, "y1v": -4.641138076782227, "x2v": 4.3427886962890625, "y2v": -12.641130447387695, "stunned": 0, "inventory": ["", ""], "dead": false, "food": 0, "max_food": 5, "stomach": "", "bodymode": "Default", "anim": "None", "anim_frame": 5}` (what a mouthful)
+
+- tweaked `rw_api_server` to support additional command TYPES
+
+**Learned**
+
+- How to properly read Jsons in python
+- How to make/format Jsons in C#
+- How to make custom exception types in python
+- To use StreamWriter to make the writing process easier on the server side
+
+**Problems**
+
+- the work I did to allow multiple commands didnt really apply to multiple command TYPES (get/set) so I tweaked the structure again and added a string named msg_type so the server knows how to handle the response properly.
+- Mystery crash when trying to close the game via the exit button. Plan to look into it but i believe its due to the server waiting on the network while everything else is closing.
+
+**Next**
+
+- Create a Fetch command for the players controller inputs.(get_p_inp())
+- Create a Fetch command for the current loaded level.(get_lvl())
