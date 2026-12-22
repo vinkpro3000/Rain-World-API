@@ -128,3 +128,25 @@ Ex: `{"player": 0, "x1": 508.1931457519531, "y1": 236.75193786621094, "x2": 508.
 
 - Create a Fetch command for the players controller inputs.(get_p_inp())
 - Create a Fetch command for the current loaded level.(get_lvl())
+
+## 2026/12/21: added get_p_inp()
+
+**Did**
+
+- added the get_p_inp() to `rw_api_server` and `exampleclient` 
+
+Ex: `{"message_id": 1, "ok": 1, "error": "", "player": 0, "x": 0, "y": 0, "jmp": false, "thrw": false, "pckp": false}`
+
+**Learned**
+
+- to use json.dumps to print protocol examples in true json format instead of tweaking it by hand
+
+**Problems**
+
+- Didn't look into the mystery crash since this was a 30 min feature addition doing this tmrw for sure
+- The Protocol file isn't in a state where you could make your own client following it. fixing this tmrw
+
+**Next**
+
+- Fix the mystery crash
+- Create a Fetch command for the current loaded level.(get_lvl())

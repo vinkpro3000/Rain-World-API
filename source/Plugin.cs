@@ -13,6 +13,8 @@ public class RW_API: BaseUnityPlugin
     private readonly object inp_lock = new object();
     private readonly object get_player_lock = new object();
     Dictionary<int, set_p_inp> input_overrides = new Dictionary<int, set_p_inp>();
+
+    Dictionary<int, get_p_inp> player_inp = new Dictionary<int, get_p_inp>();
     Dictionary<int, get_p_data> player_data = new Dictionary<int, get_p_data>();
     private bool isinit;
     private void Awake()
@@ -32,6 +34,16 @@ public class RW_API: BaseUnityPlugin
         public int message_id;
         public string com;
     }
+
+    [Serializable]
+    public class headerandplayer
+
+    {
+        //all commands need to have a message id and com so that the server can proccess them properly
+        public int message_id;
+        public string com;
+        public int player;
+    }
     [Serializable]
     public class set_p_inp
     {
@@ -49,6 +61,26 @@ public class RW_API: BaseUnityPlugin
         public int thrw;
 
         public int pckp;
+        
+    }
+    [Serializable]
+    public class get_p_inp
+    {
+        //a value of 2 means no override. the client is supposed to handle it so make sure to do this if ur making one.
+        public int message_id;
+        public int ok;
+        public string error;
+        public int player;
+
+        public int x;
+
+        public int y;
+
+        public bool jmp;
+
+        public bool thrw;
+
+        public bool pckp;
         
     }
     [Serializable]
@@ -183,6 +215,26 @@ public class RW_API: BaseUnityPlugin
                                                 
                                             }
                                             break;
+                                        case ("get_p_inp"):
+                                            lock (inp_lock)
+                                            {
+                                                var msg_data = JsonUtility.FromJson<headerandplayer>(line);
+                                                if (player_inp.TryGetValue(msg_data.player, out var com))
+                                                {
+                                                    msg_type = "send_info";
+                                                    player_inp[com.player].message_id = msg_data.message_id;
+                                                    player_inp[com.player].ok = 1;
+                                                    ok = 1;
+                                                    rjson = JsonUtility.ToJson(player_inp[msg_data.player]);
+                                                }
+                                                else
+                                                {
+                                                    error = "player doesn't exist";
+                                                    Logger.LogInfo("Client specified non existant player!");
+                                                }
+                                                
+                                            }
+                                            break;
                                         default:
                                             error = "non existant command";
                                             Logger.LogInfo("Client sent command that doesn't exist!");
@@ -277,6 +329,14 @@ public class RW_API: BaseUnityPlugin
         orig(self);
         lock (inp_lock)
         {
+            var player_num = self.playerState.playerNumber;
+            player_inp[player_num] = new get_p_inp();
+            player_inp[player_num].player = player_num;
+            player_inp[player_num].x = self.input[0].x;
+            player_inp[player_num].y = self.input[0].y;
+            player_inp[player_num].jmp = self.input[0].jmp;
+            player_inp[player_num].thrw = self.input[0].thrw;
+            player_inp[player_num].pckp = self.input[0].pckp;
             if (input_overrides.TryGetValue(self.playerState.playerNumber, out var player))
             {
                 //the python client auto translates no override to 2 to save work here

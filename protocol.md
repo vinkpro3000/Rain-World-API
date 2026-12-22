@@ -35,9 +35,43 @@ C# auto converts an empty field to a 0 so your client must manually send 2 for e
 
 every command should have a message_id field so you can tell what went thru successfully and what failed
 
-Example msg:
-`{"message_id": 1, "com": "set_p_inp", "player": 0, "x": 1, "y": 0, "jmp": 1, "thrw": 1, "pckp": 1}`
+Example msg: (on running set_p_inp(0,2,2,2,2,2) thru the exampleclient)
+
+`{"message_id": 1,"ok":1,"error":""}`
 
 ### get_p_info(player)
-return Ex:
-`{"player": 0, "x1": 508.1931457519531, "y1": 236.75193786621094, "x2": 508.1799621582031, "y2": 219.75193786621094, "x1v": 4.357631683349609, "y1v": -4.641138076782227, "x2v": 4.3427886962890625, "y2v": -12.641130447387695, "stunned": 0, "inventory": ["", ""], "dead": false, "food": 0, "max_food": 5, "stomach": "", "bodymode": "Default", "anim": "None", "anim_frame": 5}`
+
+x1,y1 represent the position of the player's lower body chunk.
+
+x2,y2 represent the position of the player's upper body chunk.
+
+all 4 with v added represent the velocity of the player's body chunks following the same name scheme.
+
+stunned represents whether the player is stunned and for how long(all in one int).
+
+inventory is an array containing everything in the players hands. (expands in the theoretical event that the player has more than 2 things in their hands). "" means that slot is empty.
+
+dead is a bool representing whether the player is dead or not.
+
+food represents the amount of food the player has eaten.
+
+max_food represents the total amount of food they can eat before being full.
+
+stomach represents the item currently in the players stomach. "" means its empty.
+
+bodymode represents the mode the player's body is in(like crawling or climbing)
+anim represents the players current animation.
+
+anim_frame represents how many frames the player is into the animation they are currently playing.
+
+return Ex: (on running get_p_info(0) thru the exampleclient)
+
+`{"message_id": 1, "ok": 1, "error": "","player": 0, "x1": 508.1931457519531, "y1": 236.75193786621094, "x2": 508.1799621582031, "y2": 219.75193786621094, "x1v": 4.357631683349609, "y1v": -4.641138076782227, "x2v": 4.3427886962890625, "y2v": -12.641130447387695, "stunned": 0, "inventory": ["", ""], "dead": false, "food": 0, "max_food": 5, "stomach": "", "bodymode": "Default", "anim": "None", "anim_frame": 5}`
+
+### get_p_inp(player)
+
+gives the player's real input(cant be overriden)
+
+return Ex: (on running get_p_inp(0) thru the exampleclient)
+
+`{"message_id": 1, "ok": 1, "error": "", "player": 0, "x": 0, "y": 0, "jmp": false, "thrw": false, "pckp": false}`

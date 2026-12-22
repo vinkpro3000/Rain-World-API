@@ -82,15 +82,20 @@ class rw_api:
                         del response["ok"]
                         del response["error"]
                         return response
+    def get_player_inp(self, player: int):
+                            #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
+                            self.msg_id += 1
+                            data = {"message_id":self.msg_id,"com":"get_p_inp","player":player}
+                            response = self.handle_msg(data)
+                            del response["message_id"]
+                            del response["ok"]
+                            del response["error"]
+                            return response
         
 if __name__ == "__main__":
     with rw_api(8888) as api:
-        #example use. makes the player walk towards an x of 150
+        #example use. inverts the players horizontal inputs by combining get_p_inp with set_p_inp
         print("started")
         while True:
-            if api.get_player_info(0)["x1"] <= 150:
-                 api.set_p_inp(0,1,2,2,2,2)
-            else:
-                 api.set_p_inp(0,-1,2,2,2,2)
-            print(api.get_player_info(0))
-            time.sleep(0.05)
+            api.set_p_inp(0,(0-api.get_player_inp(0)["x"]),2,2,2,2)
+            time.sleep(0.02)
