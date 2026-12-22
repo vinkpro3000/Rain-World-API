@@ -150,3 +150,26 @@ Ex: `{"message_id": 1, "ok": 1, "error": "", "player": 0, "x": 0, "y": 0, "jmp":
 
 - Fix the mystery crash
 - Create a Fetch command for the current loaded level.(get_lvl())
+
+## 2026/12/22: fixed the crash
+
+**Did**
+
+- Made the protocol file include examples for what the client should send.
+- moved some variables from inside `rw_api_server` to the whole class so `OnApplicationQuit` can help the server close properly.
+- Made `exampleclient` log when the server closes naturally instead of throwing an error and crashing.
+
+**Learned**
+
+- to make variables volatile to allow multiple threads to use them properly.
+- how to use `OnApplicationQuit` instead of just hoping for the best.
+- how to use ? when closing things in order to prevent errors
+
+**Problems**
+
+- the server thread kept calling JsonUtility while Unity was shutting down but since its a part of Unity when the thread called it JsonUtility didn't exist anymore and it caused a crash.
+fixed it by moving client and server outside `rw_api_server` and made the loop while (running) instead of while (true) so `OnApplicationQuit` can set the bool to false and close everything for a proper server shutdown (all before server.Join() to make sure the thread itself closes before unity).
+
+**Next**
+
+- Create a Fetch command for the current loaded level.(get_lvl())

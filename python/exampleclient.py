@@ -97,5 +97,13 @@ if __name__ == "__main__":
         #example use. inverts the players horizontal inputs by combining get_p_inp with set_p_inp
         print("started")
         while True:
-            api.set_p_inp(0,(0-api.get_player_inp(0)["x"]),2,2,2,2)
-            time.sleep(0.02)
+            try:
+                api.set_p_inp(0,(0-api.get_player_inp(0)["x"]),2,2,2,2)
+                time.sleep(0.02)
+            except(ConnectionAbortedError):
+                print("RW_API server aborted")
+                break
+            except(ConnectionError):
+                print("RW_API server closed")
+                break
+        print("Example finished/stoppped")

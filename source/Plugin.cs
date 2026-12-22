@@ -6,10 +6,18 @@ using System;
 using System.IO;
 using UnityEngine;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 namespace RainWorldApi;
 [BepInPlugin("vink_rw_API","RW_API","0.1.0")]
 public class RW_API: BaseUnityPlugin
 {
+    TcpClient client;
+
+    TcpListener listener;
+    volatile bool running = true;
+
+    Thread server;
+    
     private readonly object inp_lock = new object();
     private readonly object get_player_lock = new object();
     Dictionary<int, set_p_inp> input_overrides = new Dictionary<int, set_p_inp>();
@@ -20,7 +28,7 @@ public class RW_API: BaseUnityPlugin
     private void Awake()
     {
     Logger.LogInfo("RW_API started!");
-    Thread server = new Thread(rw_api_server);
+    server = new Thread(rw_api_server);
     server.IsBackground = true;
     server.Start();
     }
@@ -140,15 +148,22 @@ public class RW_API: BaseUnityPlugin
         {
             //i will problably make the port configurable with a remix menu but thats for another day
             const int port = 8888;
-            var listener = new TcpListener(IPAddress.Loopback, port);
+            listener = new TcpListener(IPAddress.Loopback, port);
 
             Logger.LogInfo($"Starting RW_API TCP Server on port {port}...");
             listener.Start();
 
-            while (true)
+            while (running)
             {
                 Logger.LogInfo("Waiting for a connection...");
-                var client = listener.AcceptTcpClient();
+                try
+                {
+                    client = listener.AcceptTcpClient();
+                }
+                catch (SocketException)
+                {
+                    break;
+                }
                 Logger.LogInfo("RW_API Client connected!");
                 var stream = client.GetStream();
                 var reader = new StreamReader(stream);
@@ -300,13 +315,19 @@ public class RW_API: BaseUnityPlugin
                 {
                     Logger.LogInfo("Client disconnected abruptly");
                 }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
                 Logger.LogInfo("Connection lost");
                 client.Close();
                 lock (inp_lock)
                 {
                     input_overrides.Clear();
                 }
+                
             }
+            Logger.LogInfo("RW_API server closed");
         }
         private void OnEnable()
         {
@@ -322,6 +343,14 @@ public class RW_API: BaseUnityPlugin
         isinit = false;
         On.Player.checkInput -= player_input_override;
         On.Player.Update -= get_player_info;
+    }
+        private void OnApplicationQuit()
+    {
+        Logger.LogInfo("Shutting down RW_API");
+        running = false;
+        listener?.Stop();
+        client?.Close();
+        server.Join(1000);
     }
 
     private void player_input_override(On.Player.orig_checkInput orig, Player self)
