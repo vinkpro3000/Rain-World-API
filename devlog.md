@@ -173,3 +173,30 @@ fixed it by moving client and server outside `rw_api_server` and made the loop w
 **Next**
 
 - Create a Fetch command for the current loaded level.(get_lvl())
+
+## 2026/12/23: created get_lvl() and get_tile()
+
+**Did**
+- Created a dict that stores the level geo of levels the player has entered. (`level`)
+- Added get_lvl() to `rw_api_server` and `exampleclient` so the client can access these stored levels.
+- Added get_tile() to `exampleclient` so the client can easily read level geometry. (only exists on the client so i didn't cover it in the protocol file)
+
+**Learned**
+
+- How to store 2d arrays as a flat list by storing width and height seperately and calculating the actual posistion using (xs*y)+x (i've been dealing with this problem in scratch for a very long time so this came naturally)
+- Tiles don't really store the orientation of slopes so i had to manually check every case.
+- You can have a method call itself in python aslong as you stop it before it gets out of control
+- Player positions are measured in pixels NOT tiles(should have seen this coming honestly)
+
+**Problems**
+
+- JsonUtility can't deal with nonflat arrays. Solved this by having the geo arrays be flat and sending the level height and width with the response (this is the reason why get_tile exists)
+- current_lvl was being set before the lock so if you got really unlucky you could fetch the info while it was out of sync and cause a very confusing crash. Solved it by wrapping the lock around it.
+- self.room is null inside pipes so i had it only update current_lvl when it has an actual value.
+- the range check for get_tile() was using <= instead of < because i forgot that the level starts at 0,0. Solved it by using < instead.
+
+**Next**
+
+- Make the names more cohesive?(the key name is "level" but when referring to the geometry arrays its "room_geo" and "room_pole_geo" which annoys me now)
+- Add more functionality to existing commands (get_player_info mostly)
+- Create a command to get item data(like spears on the ground for example)

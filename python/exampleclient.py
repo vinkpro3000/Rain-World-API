@@ -17,6 +17,8 @@ class rw_api:
         self.rw.connect(("127.0.0.1", self.port))
         self.msg_id = 0
         self.reader = self.rw.makefile("r")
+        self.lvl = {}
+        self.current_lvl = ""
 
     def handle_msg(self, sent):
         self.rw.sendall((json.dumps(sent) + "\n").encode())
@@ -70,35 +72,78 @@ class rw_api:
                 raise ValueError("y exceeded the valid range of -1 to 1!")
         else:
             if y not in (-1,0,1,2):
-                raise ValueError("both x and y exceeded the valid range of -1 to 1")
+                raise ValueError("both x and y exceeded the valid range of -1 to 1!")
             else:
-                raise ValueError("x exceeded the valid range of -1 to 1")
+                raise ValueError("x exceeded the valid range of -1 to 1!")
     def get_player_info(self, player: int):
-                        #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
-                        self.msg_id += 1
-                        data = {"message_id":self.msg_id,"com":"get_p_info","player":player}
-                        response = self.handle_msg(data)
-                        del response["message_id"]
-                        del response["ok"]
-                        del response["error"]
-                        return response
+        #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
+        self.msg_id += 1
+        data = {"message_id":self.msg_id,"com":"get_p_info","player":player}
+        response = self.handle_msg(data)
+        del response["message_id"]
+        del response["ok"]
+        del response["error"]
+        return response
+    
     def get_player_inp(self, player: int):
-                            #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
-                            self.msg_id += 1
-                            data = {"message_id":self.msg_id,"com":"get_p_inp","player":player}
-                            response = self.handle_msg(data)
-                            del response["message_id"]
-                            del response["ok"]
-                            del response["error"]
-                            return response
+        #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
+        self.msg_id += 1
+        data = {"message_id":self.msg_id,"com":"get_p_inp","player":player}
+        response = self.handle_msg(data)
+        del response["message_id"]
+        del response["ok"]
+        del response["error"]
+        return response
+    
+    def get_lvl(self, lvl: str = ""):
+        #if the level doesn't exist it'll return an error. i plan to add a command to check what levels exist. "" fetches the current level.
+        self.msg_id += 1
+        data = {"message_id":self.msg_id,"com":"get_lvl","level":lvl}
+        response = self.handle_msg(data)
+        del response["message_id"]
+        del response["ok"]
+        del response["error"]
+        xs = response["width"]
+        ys = response["height"]
+        self.lvl[response["level"]] = response
+        self.current_lvl = response["level"]
+        return response
+    
+    def get_tile(self, x: int, y: int, lvl: str = ""):
+        if lvl == "":
+            lvl = self.current_lvl
+        
+        if lvl in self.lvl:
+            xs = self.lvl[lvl]["width"]
+            ys = self.lvl[lvl]["height"]
+            if not 0 <= x < xs:
+                raise ValueError(f"tried fetching ({x},{y}) which is outside ({xs}x{ys})")
+            elif not 0 <= y < ys:
+                raise ValueError(f"tried fetching ({x},{y}) which is outside ({xs}x{ys})")
+            tile = self.lvl[lvl]["room_geo"][(xs*y)+x]
+            pole = self.lvl[lvl]["room_pole_geo"][(xs*y)+x]
+            return [tile,pole]
+        else:
+            #this can fail too tho.
+            lvl = self.get_lvl(lvl)["level"]
+            return self.get_tile(x,y,lvl)
         
 if __name__ == "__main__":
     with rw_api(8888) as api:
-        #example use. inverts the players horizontal inputs by combining get_p_inp with set_p_inp
+        #example use. makes the player walk until they hit a wall and then turn around infinitely.
         print("started")
+        dir = 1
+        #the example only fetches the lvl once because its built for arena mode.
+        print(json.dumps(api.get_lvl()))
+        ppt = 20
         while True:
             try:
-                api.set_p_inp(0,(0-api.get_player_inp(0)["x"]),2,2,2,2)
+                player_info = api.get_player_info(0)
+                px = player_info["x1"]/ppt
+                py = player_info["y1"]/ppt
+                if not api.get_tile(round(px)+dir, round(py), api.current_lvl)[0] == 0:
+                    dir = 0-dir
+                api.set_p_inp(0,dir,2,2,2,2)
                 time.sleep(0.02)
             except(ConnectionAbortedError):
                 print("RW_API server aborted")

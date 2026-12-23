@@ -6,7 +6,6 @@ using System;
 using System.IO;
 using UnityEngine;
 using System.Collections.Generic;
-using System.Runtime.InteropServices;
 namespace RainWorldApi;
 [BepInPlugin("vink_rw_API","RW_API","0.1.0")]
 public class RW_API: BaseUnityPlugin
@@ -20,11 +19,17 @@ public class RW_API: BaseUnityPlugin
     
     private readonly object inp_lock = new object();
     private readonly object get_player_lock = new object();
+
+    private readonly object level_lock = new object();
     Dictionary<int, set_p_inp> input_overrides = new Dictionary<int, set_p_inp>();
 
     Dictionary<int, get_p_inp> player_inp = new Dictionary<int, get_p_inp>();
     Dictionary<int, get_p_data> player_data = new Dictionary<int, get_p_data>();
+    //if i ever need it i'll problably change the dict to not only store the data for the geo command but since i don't see a use case yet i'll only store geo for now.
+    Dictionary<string, get_room_geo> level = new Dictionary<string, get_room_geo>();
     private bool isinit;
+
+    private string current_lvl;
     private void Awake()
     {
     Logger.LogInfo("RW_API started!");
@@ -32,7 +37,25 @@ public class RW_API: BaseUnityPlugin
     server.IsBackground = true;
     server.Start();
     }
+[Serializable]
+    public class get_room_geo
 
+    {
+        //all commands need to have a message id and com so that the server can proccess them properly
+        public int message_id;
+
+        public int ok;
+        public string error;
+        public string level;
+
+        public int width;
+
+        public int height;
+
+        public int[] room_geo;
+        public int[] room_pole_geo;
+
+    }
      
     [Serializable]
     public class header
@@ -51,6 +74,15 @@ public class RW_API: BaseUnityPlugin
         public int message_id;
         public string com;
         public int player;
+    }
+    [Serializable]
+    public class headerandlevel
+
+    {
+        //all commands need to have a message id and com so that the server can proccess them properly
+        public int message_id;
+        public string com;
+        public string level;
     }
     [Serializable]
     public class set_p_inp
@@ -250,6 +282,43 @@ public class RW_API: BaseUnityPlugin
                                                 
                                             }
                                             break;
+                                        case ("get_lvl"):
+                                            lock (level_lock)
+                                            {
+                                            var msg_data = JsonUtility.FromJson<headerandlevel>(line);
+                                                if (string.IsNullOrEmpty(current_lvl))
+                                                {
+                                                    error = "player hasn't entered a lvl";
+                                                    Logger.LogInfo("Client asked for level before the player entered one!");
+                                                }
+                                                else
+                                                {
+                                                    if (string.IsNullOrEmpty(msg_data.level))
+                                                    {
+                                                            msg_type = "send_info";
+                                                        level[current_lvl].message_id = msg_data.message_id;
+                                                        level[current_lvl].ok = 1;
+                                                        ok = 1;
+                                                        rjson = JsonUtility.ToJson(level[current_lvl]);
+                                                    }
+
+                                                    else if (level.TryGetValue(msg_data.level, out var com))
+                                                    {
+                                                        msg_type = "send_info";
+                                                        com.message_id = msg_data.message_id;
+                                                        com.ok = 1;
+                                                        ok = 1;
+                                                        rjson = JsonUtility.ToJson(com);
+                                                    }
+
+                                                    else
+                                                    {
+                                                        error = "level doesn't exist/isn't loaded";
+                                                        Logger.LogInfo("Client specified unloaded level!");
+                                                    }
+                                                }
+                                            }
+                                            break;
                                         default:
                                             error = "non existant command";
                                             Logger.LogInfo("Client sent command that doesn't exist!");
@@ -441,6 +510,77 @@ public class RW_API: BaseUnityPlugin
             player.anim = self.animation.value;
             player.anim_frame = self.animationFrame;
 
+            //handles get_level()
+            if (self.room != null)
+            {
+                lock (level_lock)
+                {
+                    current_lvl = self.room.abstractRoom.name;
+                    if (!level.ContainsKey(self.room.abstractRoom.name))
+                    {
+                        string room_name = self.room.abstractRoom.name;
+                        level[room_name] = new get_room_geo();
+                        int xs = self.room.TileWidth;
+                        int ys = self.room.TileHeight;
+                        int tile_val;
+                        int pole_val;
+                        level[room_name].level = room_name;
+                        level[room_name].room_geo = new int [xs*ys];
+                        level[room_name].room_pole_geo = new int [xs*ys];
+                        level[room_name].width = xs;
+                        level[room_name].height = ys;
+                        for (int y = 0; y < ys; y++)
+                        {
+                            for (int x = 0; x < xs; x++)
+                            {
+                                
+                                int tile = (xs*y)+x;
+                                tile_val = 0;
+                                pole_val = 0;
+                                int tile_type = (int) self.room.Tiles[x,y].Terrain;
+                                tile_val = tile_type;
+                                if (tile_type == 2)
+                                {
+                                    var dir = self.room.IdentifySlope(x,y);
+                                    //if it stays at 2 that means it doesnt have an orientation meaning its a bugged tile
+                                    if (dir == Room.SlopeDirection.UpLeft)
+                                    {
+                                        tile_val += 3;
+                                    }
+
+                                    else if (dir == Room.SlopeDirection.UpRight)
+                                    {
+                                        tile_val += 4;
+                                    }
+
+                                    else if (dir == Room.SlopeDirection.DownLeft)
+                                    {
+                                        tile_val += 5;
+                                    }
+
+                                    else if (dir == Room.SlopeDirection.DownRight)
+                                    {
+                                        tile_val += 6;
+                                    }
+                                }
+
+                                if (self.room.Tiles[x,y].horizontalBeam == true)
+                                {
+                                    pole_val += 1;
+                                }
+
+                                if (self.room.Tiles[x,y].verticalBeam == true)
+                                {
+                                    pole_val += 2;
+                                }
+
+                                level[room_name].room_geo[tile] = tile_val;
+                                level[room_name].room_pole_geo[tile] = pole_val;
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
