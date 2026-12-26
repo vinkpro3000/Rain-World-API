@@ -6,9 +6,11 @@ using System;
 using System.IO;
 using UnityEngine;
 using System.Collections.Generic;
+using System.Security.Cryptography.X509Certificates;
+using System.Linq;
 namespace RainWorldApi;
-[BepInPlugin("vink_rw_API","RW_API","0.1.0")]
-public class RW_API: BaseUnityPlugin
+[BepInPlugin("rw_API","RW_API","0.1.5")]
+public class RW_API_MAIN: BaseUnityPlugin
 {
     TcpClient client;
 
@@ -21,12 +23,18 @@ public class RW_API: BaseUnityPlugin
     private readonly object get_player_lock = new object();
 
     private readonly object level_lock = new object();
+
+    private readonly object object_lock = new object();
     Dictionary<int, set_p_inp> input_overrides = new Dictionary<int, set_p_inp>();
 
     Dictionary<int, get_p_inp> player_inp = new Dictionary<int, get_p_inp>();
     Dictionary<int, get_p_data> player_data = new Dictionary<int, get_p_data>();
-    //if i ever need it i'll problably change the dict to not only store the data for the geo command but since i don't see a use case yet i'll only store geo for now.
+
+    Dictionary<int, set_p_data> player_d_override = new Dictionary<int, set_p_data>();
+    //if i ever need it i'll problably change the dict to store more than the data for the geo command but since i don't see a use case yet i'll only store geo for now.
     Dictionary<string, get_room_geo> level = new Dictionary<string, get_room_geo>();
+
+    Dictionary<string, lvl_objects> room_objects = new Dictionary<string, lvl_objects>();
     private bool isinit;
 
     private string current_lvl;
@@ -52,8 +60,61 @@ public class RW_API: BaseUnityPlugin
 
         public int height;
 
-        public int[] room_geo;
-        public int[] room_pole_geo;
+        public int[] level_geo;
+        public int[] level_pole_geo;
+
+    }
+
+[Serializable]
+    public class lvl_objects
+
+    {
+        //i just copied everything that was dark green/blue onto this. i feel il prob miss smth but il add stuff as it becomes important
+        public int message_id;
+
+        public int ok;
+        public string error;
+
+        public int[] object_id;
+        public string[] object_type;
+
+        public List<float> x = new List<float>();
+
+        public List<float> y = new List<float>();
+
+        public List<float> xv = new List<float>();
+        public List<float> yv = new List<float>();
+
+        // public List<float> airFriction = new List<float>();
+
+        // public List<float> buoyancy = new List<float>();
+
+        // //they might have made a type while defining this but until i confirm il leave it as it is
+        // public List<float> current_affectiveness = new List<float>();
+        // public float[] e_r_gravity;
+
+        // public float[] Submersion;
+
+        // public float[] TotalMass;
+
+        // public float[] VisibilityBonus;
+        // public float[] waterFriction;
+
+        // public float[] windAffectiveness;
+
+        // public bool[] Buried;
+
+        // public bool[] CollideWithObjects;
+
+        // public bool[] CollideWithSlopes;
+
+        // public bool[] CollideWithTerrain;
+
+        // public bool[] GoThroughFloors;
+
+        // public bool[]  SandstormImmune;
+
+        // public bool[] WantsToBurrow;
 
     }
      
@@ -173,6 +234,49 @@ public class RW_API: BaseUnityPlugin
         public string anim;
 
         public int anim_frame;
+        
+    }
+
+        public class set_p_data
+    {
+        //unfinished. i have a feeling modifying player invs, modes, and anims will be hard so im setting them aside.
+        public int message_id;
+        public int ok;
+        public int player;
+        public string error;
+
+        public float x1;
+
+        public float y1;
+
+        public float x2;
+
+        public float y2;
+
+        public float x1v;
+
+        public float y1v;
+
+        public float x2v;
+
+        public float y2v;
+
+        public int stunned;
+
+        //public string[] inventory;
+
+        public bool dead;
+        public int food;
+
+        public int max_food;
+
+        // public string stomach;
+
+        //public string bodymode;
+
+       // public string anim;
+
+       // public int anim_frame;
         
     }
 
@@ -525,8 +629,8 @@ public class RW_API: BaseUnityPlugin
                         int tile_val;
                         int pole_val;
                         level[room_name].level = room_name;
-                        level[room_name].room_geo = new int [xs*ys];
-                        level[room_name].room_pole_geo = new int [xs*ys];
+                        level[room_name].level_geo = new int [xs*ys];
+                        level[room_name].level_pole_geo = new int [xs*ys];
                         level[room_name].width = xs;
                         level[room_name].height = ys;
                         for (int y = 0; y < ys; y++)
@@ -574,11 +678,30 @@ public class RW_API: BaseUnityPlugin
                                     pole_val += 2;
                                 }
 
-                                level[room_name].room_geo[tile] = tile_val;
-                                level[room_name].room_pole_geo[tile] = pole_val;
+                                level[room_name].level_geo[tile] = tile_val;
+                                level[room_name].level_pole_geo[tile] = pole_val;
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+    private void room_contents_hook(On.Room.orig_Update orig, Room self)
+    {
+        orig(self);
+        lock (object_lock)
+        {
+            string room = self.abstractRoom.name;
+            room_objects[room] = new lvl_objects();
+            foreach (var layer in self.physicalObjects)
+            {
+                foreach (var obj in layer)
+                {
+                    room_objects[room].x.Add(obj.firstChunk.pos.x);
+                    room_objects[room].y.Add(obj.firstChunk.pos.y);
+                    room_objects[room].xv.Add(obj.firstChunk.vel.x);
+                    room_objects[room].yv.Add(obj.firstChunk.vel.y);
                 }
             }
         }
