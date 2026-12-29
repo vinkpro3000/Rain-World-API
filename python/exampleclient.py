@@ -18,6 +18,7 @@ class rw_api:
         self.msg_id = 0
         self.reader = self.rw.makefile("r")
         self.lvl = {}
+        self.lvl_objs = {}
         self.current_lvl = ""
 
     def handle_msg(self, sent):
@@ -106,8 +107,22 @@ class rw_api:
         xs = response["width"]
         ys = response["height"]
         self.lvl[response["level"]] = response
-        self.current_lvl = response["level"]
+        if lvl == "":
+            self.current_lvl = response["level"]
         return response
+
+    def get_lvl_objs(self, lvl: str = ""):
+            #same input as get_lvl()
+            self.msg_id += 1
+            data = {"message_id":self.msg_id,"com":"get_room_objs","level":lvl}
+            response = self.handle_msg(data)
+            del response["message_id"]
+            del response["ok"]
+            del response["error"]
+            self.lvl_objs[response["level"]] = response
+            if lvl == "":
+                self.current_lvl = response["level"]
+            return response
     
     def get_tile(self, x: int, y: int, lvl: str = ""):
         if lvl == "":
@@ -120,31 +135,57 @@ class rw_api:
                 raise ValueError(f"tried fetching ({x},{y}) which is outside ({xs}x{ys})")
             elif not 0 <= y < ys:
                 raise ValueError(f"tried fetching ({x},{y}) which is outside ({xs}x{ys})")
-            tile = self.lvl[lvl]["room_geo"][(xs*y)+x]
-            pole = self.lvl[lvl]["room_pole_geo"][(xs*y)+x]
+            tile = self.lvl[lvl]["level_geo"][(xs*y)+x]
+            pole = self.lvl[lvl]["level_pole_geo"][(xs*y)+x]
             return [tile,pole]
         else:
             #this can fail too tho.
             lvl = self.get_lvl(lvl)["level"]
             return self.get_tile(x,y,lvl)
+    def get_obj_info(self, id: int, lvl: str = ""):
+        if lvl == "":
+            lvl = self.current_lvl
+        if id in self.lvl_objs[lvl]["id"]:
+            pos = self.lvl_objs[lvl]["id"].index(id)
+            return [self.lvl_objs[lvl]["x"][pos],self.lvl_objs[lvl]["y"][pos],self.lvl_objs[lvl]["xv"][pos],self.lvl_objs[lvl]["yv"][pos],self.lvl_objs[lvl]["type"][pos]]
+        else:
+            raise ValueError(f"({lvl}) doesn't contain ({id})")
+    def get_obj_type(self, type: str, lvl: str = ""):
+        #returns the ids of every object that falls under that type in the specified room
+        if lvl == "":
+            lvl = self.current_lvl
+        if type in self.lvl_objs[lvl]["type"]:
+            items = [i for i, x in enumerate(self.lvl_objs[lvl]["type"]) if x == type]
+            ids = []
+            for x in range(len(items)):
+                ids.append(self.lvl_objs[lvl]["id"][items[x]])
+            return ids
+        else:
+            raise ValueError(f"({lvl}) doesn't contain any ({type})/s")
         
 if __name__ == "__main__":
     with rw_api(8888) as api:
-        #example use. makes the player walk until they hit a wall and then turn around infinitely.
         print("started")
         dir = 1
-        #the example only fetches the lvl once because its built for arena mode.
-        print(json.dumps(api.get_lvl()))
-        ppt = 20
+        #the example controls the slugcat horizontally to walk towards a DangleFruit and eat it
         while True:
             try:
-                player_info = api.get_player_info(0)
-                px = player_info["x1"]/ppt
-                py = player_info["y1"]/ppt
-                if not api.get_tile(round(px)+dir, round(py), api.current_lvl)[0] == 0:
-                    dir = 0-dir
-                api.set_p_inp(0,dir,2,2,2,2)
-                time.sleep(0.02)
+                api.get_lvl_objs()
+                fruit_id = api.get_obj_type("DangleFruit")[0]
+                px = api.get_player_info(0)["x2"]
+                ox = api.get_obj_info(fruit_id)[0]
+                if abs(ox - px) > 15:
+                    if px < ox:
+                        dir = 1
+                    else:
+                        dir = -1
+                    api.set_p_inp(0,dir)
+                else:
+                    api.set_p_inp(0,0,0,0,0,1)
+                    time.sleep(2)
+                    api.set_p_inp(0)
+                    print("Purpose fufilled")
+                    exit()
             except(ConnectionAbortedError):
                 print("RW_API server aborted")
                 break

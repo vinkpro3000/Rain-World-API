@@ -32,6 +32,8 @@ public class RW_API_MAIN: BaseUnityPlugin
 
     Dictionary<int, set_p_data> player_d_override = new Dictionary<int, set_p_data>();
     //if i ever need it i'll problably change the dict to store more than the data for the geo command but since i don't see a use case yet i'll only store geo for now.
+    
+    //i think im going to change the naming to have room be used for dict names and big stuff like that while level is used on the inside.
     Dictionary<string, get_room_geo> level = new Dictionary<string, get_room_geo>();
 
     Dictionary<string, lvl_objects> room_objects = new Dictionary<string, lvl_objects>();
@@ -75,8 +77,10 @@ public class RW_API_MAIN: BaseUnityPlugin
         public int ok;
         public string error;
 
-        public int[] object_id;
-        public string[] object_type;
+        public string level;
+
+        public List<int> id = new List<int>();
+        public List<string> type = new List<string>();
 
         public List<float> x = new List<float>();
 
@@ -85,32 +89,31 @@ public class RW_API_MAIN: BaseUnityPlugin
         public List<float> xv = new List<float>();
         public List<float> yv = new List<float>();
 
-        // public List<float> airFriction = new List<float>();
+        public List<float> airFriction = new List<float>();
 
-        // public List<float> buoyancy = new List<float>();
+        public List<float> buoyancy = new List<float>();
 
-        // //they might have made a type while defining this but until i confirm il leave it as it is
-        // public List<float> current_affectiveness = new List<float>();
-        // public float[] e_r_gravity;
+        // //they might have made a typo while defining this but until i confirm il leave it as it is
+        public List<float> current_affectiveness = new List<float>();
+        public List<float> e_r_gravity = new List<float>();
 
-        // public float[] Submersion;
+        public List<float> Submersion = new List<float>();
 
-        // public float[] TotalMass;
+        public List<float> TotalMass = new List<float>();
 
-        // public float[] VisibilityBonus;
-        // public float[] waterFriction;
+        public List<float> VisibilityBonus = new List<float>();
+        public List<float> waterFriction = new List<float>();
 
-        // public float[] windAffectiveness;
+        //public List<float> windAffectiveness = new List<float>();
 
-        // public bool[] Buried;
+        public List<bool> Buried = new List<bool>();
+        public List<bool> CollideWithObjects = new List<bool>();
 
-        // public bool[] CollideWithObjects;
+        public List<bool> CollideWithSlopes = new List<bool>();
 
-        // public bool[] CollideWithSlopes;
+        public List<bool> CollideWithTerrain = new List<bool>();
 
-        // public bool[] CollideWithTerrain;
-
-        // public bool[] GoThroughFloors;
+        public List<bool> GoThroughFloors = new List<bool>();
 
         // public bool[]  SandstormImmune;
 
@@ -423,6 +426,32 @@ public class RW_API_MAIN: BaseUnityPlugin
                                                 }
                                             }
                                             break;
+                                        case ("get_room_objs"):
+                                            lock (object_lock)
+                                            {
+                                                var msg_data = JsonUtility.FromJson<headerandlevel>(line);
+                                                string r_name = string.IsNullOrEmpty(msg_data.level) ? current_lvl : msg_data.level;
+                                                if (string.IsNullOrEmpty(current_lvl))
+                                                {
+                                                    error = "no rooms are loaded";
+                                                    Logger.LogInfo("Client asked for room_objects before any were loaded!");
+                                                }
+                                                else if (room_objects.TryGetValue(r_name, out var com))
+                                                {
+                                                    msg_type = "send_info";
+                                                    com.message_id = msg_data.message_id;
+                                                    com.ok = 1;
+                                                    ok = 1;
+                                                    rjson = JsonUtility.ToJson(com);
+                                                }
+
+                                                else
+                                                {
+                                                    error = "room doesn't exist/isn't loaded";
+                                                    Logger.LogInfo("Client specified unloaded room!");
+                                                }
+                                            }
+                                            break;
                                         default:
                                             error = "non existant command";
                                             Logger.LogInfo("Client sent command that doesn't exist!");
@@ -508,6 +537,7 @@ public class RW_API_MAIN: BaseUnityPlugin
             isinit = true;
             On.Player.checkInput += player_input_override;
             On.Player.Update += get_player_info;
+            On.Room.Update += room_contents;
 
         }
         private void OnDisable()
@@ -516,6 +546,7 @@ public class RW_API_MAIN: BaseUnityPlugin
         isinit = false;
         On.Player.checkInput -= player_input_override;
         On.Player.Update -= get_player_info;
+        On.Room.Update -= room_contents;
     }
         private void OnApplicationQuit()
     {
@@ -687,21 +718,38 @@ public class RW_API_MAIN: BaseUnityPlugin
             }
         }
     }
-    private void room_contents_hook(On.Room.orig_Update orig, Room self)
+    private void room_contents(On.Room.orig_Update orig, Room self)
     {
         orig(self);
         lock (object_lock)
         {
             string room = self.abstractRoom.name;
             room_objects[room] = new lvl_objects();
+            room_objects[room].level = room;
             foreach (var layer in self.physicalObjects)
             {
                 foreach (var obj in layer)
                 {
+                    room_objects[room].id.Add(obj.abstractPhysicalObject.ID.number);
+                    room_objects[room].type.Add(obj.abstractPhysicalObject.type.value);
+
                     room_objects[room].x.Add(obj.firstChunk.pos.x);
                     room_objects[room].y.Add(obj.firstChunk.pos.y);
                     room_objects[room].xv.Add(obj.firstChunk.vel.x);
                     room_objects[room].yv.Add(obj.firstChunk.vel.y);
+                    room_objects[room].airFriction.Add(obj.airFriction);
+                    room_objects[room].buoyancy.Add(obj.buoyancy);
+                    room_objects[room].current_affectiveness.Add(obj.currentAffectiveness);
+                    room_objects[room].e_r_gravity.Add(obj.EffectiveRoomGravity);
+                    room_objects[room].Submersion.Add(obj.Submersion);
+                    room_objects[room].TotalMass.Add(obj.TotalMass);
+                    room_objects[room].VisibilityBonus.Add(obj.VisibilityBonus);
+                    room_objects[room].waterFriction.Add(obj.waterFriction);
+                    room_objects[room].Buried.Add(obj.Buried);
+                    room_objects[room].CollideWithObjects.Add(obj.CollideWithObjects);
+                    room_objects[room].CollideWithSlopes.Add(obj.CollideWithSlopes);
+                    room_objects[room].CollideWithTerrain.Add(obj.CollideWithTerrain);
+                    room_objects[room].GoThroughFloors.Add(obj.GoThroughFloors);
                 }
             }
         }

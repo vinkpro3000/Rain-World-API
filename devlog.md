@@ -201,28 +201,37 @@ fixed it by moving client and server outside `rw_api_server` and made the loop w
 - Add more functionality to existing commands (get_player_info mostly)
 - Create a command to get item data(like spears on the ground for example)
 
-## 2026/12/24: created get_lvl() and get_tile()
+## 2026/12/26: jolly season is over. new item branch
 
 **Did**
-- Created a dict that stores the level geo of levels the player has entered. (`level`)
-- Added get_lvl() to `rw_api_server` and `exampleclient` so the client can access these stored levels.
-- Added get_tile() to `exampleclient` so the client can easily read level geometry. (only exists on the client so i didn't cover it in the protocol file)
+- Created the item branch.
+- Created a dict that stores the objs in a level. (`room_objs`)
+- Added a new `room.update()` hook to handle object commands
+- Added the `get_obj_info` and `get_obj_type` commands (though they only exist on the example client)
 
 **Learned**
 
-- How to store 2d arrays as a flat list by storing width and height seperately and calculating the actual posistion using (xs*y)+x (i've been dealing with this problem in scratch for a very long time so this came naturally)
-- Tiles don't really store the orientation of slopes so i had to manually check every case.
-- You can have a method call itself in python aslong as you stop it before it gets out of control
-- Player positions are measured in pixels NOT tiles(should have seen this coming honestly)
+- How to make one liners using the if ? then : else.
+- How to use the enumerate() function in python.
 
 **Problems**
 
-- JsonUtility can't deal with nonflat arrays. Solved this by having the geo arrays be flat and sending the level height and width with the response (this is the reason why get_tile exists)
-- current_lvl was being set before the lock so if you got really unlucky you could fetch the info while it was out of sync and cause a very confusing crash. Solved it by wrapping the lock around it.
-- self.room is null inside pipes so i had it only update current_lvl when it has an actual value.
-- the range check for get_tile() was using <= instead of < because i forgot that the level starts at 0,0. Solved it by using < instead.
+-Items that don't have a case written for them will immediately fail once I start making the code more complex. Am looking into reflection as a potential solution for a slower all in one case but nothing is guaranteed since the priority is to get Machine World up and running.
 
 **Next**
 
-- Add more functionality to existing commands (get_player_info mostly)
-- Create a command to get item data(like spears on the ground for example)
+- Finish up the get commands for players and objects
+- Client tick update control over the game to make sure the model doesn't get bad data or respond late because of factors outside its control.
+- Update the protocol once this branch's purpose is near completion.
+
+**Thoughts**
+
+- I made the branch so that I could push untested code to the cloud since I wanted to be able to develop this mod on my macbook so the amount of work done in this branch essentially depends on how much time I spend from my main pc.
+
+- I want to be able to have the object and future creature commands be able to automatically deal with variables unique to specific object/creature types so I can avoid making massive switches for every type. Problem is my skill level isn't high enough yet AND I'm pretty sure having this all work dynamically would be very slow which would really hinder the game's max speed when I train networks to play the game (Machine World's goal btw).
+
+- I think I will problably end up using a switch for common items and having it deal with items that I haven't made a case for by just having the switch default capable of handling things its never seen before(would dream of modded items aswell but we will see)
+
+- exampleclient.py is growing quite big and I'm considering just making it an importable python library so anyone can use it easily. I've been told Python has good AI focused libraries but to be honest I haven't taken a look at them. If i decide to make Machine World primarily use python this will become a must.
+
+- I feel I need to focus more on commands that would benefit the AI side of things like manual tick advancements, room controls, game controls, etc
