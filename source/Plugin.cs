@@ -6,8 +6,6 @@ using System;
 using System.IO;
 using UnityEngine;
 using System.Collections.Generic;
-using System.Security.Cryptography.X509Certificates;
-using System.Linq;
 namespace RainWorldApi;
 [BepInPlugin("rw_API","RW_API","0.1.5")]
 public class RW_API_MAIN: BaseUnityPlugin
@@ -30,7 +28,7 @@ public class RW_API_MAIN: BaseUnityPlugin
     Dictionary<int, get_p_inp> player_inp = new Dictionary<int, get_p_inp>();
     Dictionary<int, get_p_data> player_data = new Dictionary<int, get_p_data>();
 
-    Dictionary<int, set_p_data> player_d_override = new Dictionary<int, set_p_data>();
+    Dictionary<int, set_p_data> p_d_overrides = new Dictionary<int, set_p_data>();
     //if i ever need it i'll problably change the dict to store more than the data for the geo command but since i don't see a use case yet i'll only store geo for now.
     
     //i think im going to change the naming to have room be used for dict names and big stuff like that while level is used on the inside.
@@ -243,6 +241,7 @@ public class RW_API_MAIN: BaseUnityPlugin
         public class set_p_data
     {
         //unfinished. i have a feeling modifying player invs, modes, and anims will be hard so im setting them aside.
+        //made the partial string as a cheap workaround to do partial overrides. im sure theres a better way but it shouldn't become problamatic.
         public int message_id;
         public int ok;
         public int player;
@@ -272,6 +271,10 @@ public class RW_API_MAIN: BaseUnityPlugin
         public int food;
 
         public int max_food;
+
+        public bool persistent;
+
+        public string partial;
 
         // public string stomach;
 
@@ -360,6 +363,41 @@ public class RW_API_MAIN: BaseUnityPlugin
                                                     player_data[com.player].ok = 1;
                                                     ok = 1;
                                                     rjson = JsonUtility.ToJson(player_data[msg_data.player]);
+                                                }
+                                                else
+                                                {
+                                                    error = "player doesn't exist";
+                                                    Logger.LogInfo("Client specified non existant player!");
+                                                }
+                                                
+                                            }
+                                            break;
+                                        case ("set_p_info"):
+                                            lock (get_player_lock)
+                                            {
+                                                var msg_data = JsonUtility.FromJson<set_p_data>(line);
+                                                if (player_data.TryGetValue(msg_data.player, out var com))
+                                                {
+                                                    msg_type = "set_command";
+                                                    //partial string should have a length of 12
+                                                    if (msg_data.partial.Length > 12)
+                                                    {
+                                                        error = "partial string was too long";
+                                                        Logger.LogInfo("Client specified long partial string!");
+                                                    }
+                                                    else
+                                                    {
+                                                        if (msg_data.partial.Length == 12)
+                                                        {
+                                                            p_d_overrides[msg_data.player] = msg_data;
+                                                            ok = 1;
+                                                        }
+                                                        else
+                                                        {
+                                                            error = "partial string was too short";
+                                                            Logger.LogInfo("Client specified short partial string!");
+                                                        }
+                                                    }
                                                 }
                                                 else
                                                 {
@@ -523,6 +561,7 @@ public class RW_API_MAIN: BaseUnityPlugin
                 }
                 Logger.LogInfo("Connection lost");
                 client.Close();
+                //I could make it clear override info but honestly i prefer manual release(mabye il add client configurable settings?)
                 lock (inp_lock)
                 {
                     input_overrides.Clear();
@@ -606,45 +645,111 @@ public class RW_API_MAIN: BaseUnityPlugin
         {
             var player_num = self.playerState.playerNumber;
             player_data[player_num] = new get_p_data();
-            var player = player_data[player_num];
-            player.player = player_num;
-            player.x1 = self.bodyChunks[0].pos.x;
-            player.y1 = self.bodyChunks[0].pos.y;
-            player.x2 = self.bodyChunks[1].pos.x;
-            player.y2 = self.bodyChunks[1].pos.y;
-            player.x1v = self.bodyChunks[0].vel.x;
-            player.y1v = self.bodyChunks[0].vel.y;
-            player.x2v = self.bodyChunks[1].vel.x;
-            player.y2v = self.bodyChunks[1].vel.y;
-            player.stunned = self.stun;
-            player.dead = self.dead;
-            //if you have more than 2 hands somehow? i hope there arent any mods that add extra stomach/head slots
-            player.inventory = new string[self.grasps.Length];
+            //lwk need a check to make sure the override exists in dict
+            var player_r = player_data[player_num];
+            if (!p_d_overrides.ContainsKey(player_num))
+            {
+                p_d_overrides[player_num] = new set_p_data();
+                p_d_overrides[player_num].partial = "ffffffffffff";
+            }
+            var player_s = p_d_overrides[player_num];
+            player_r.player = player_num;
+            player_r.x1 = self.bodyChunks[0].pos.x;
+            player_r.y1 = self.bodyChunks[0].pos.y;
+            player_r.x2 = self.bodyChunks[1].pos.x;
+            player_r.y2 = self.bodyChunks[1].pos.y;
+            player_r.x1v = self.bodyChunks[0].vel.x;
+            player_r.y1v = self.bodyChunks[0].vel.y;
+            player_r.x2v = self.bodyChunks[1].vel.x;
+            player_r.y2v = self.bodyChunks[1].vel.y;
+            player_r.stunned = self.stun;
+            player_r.dead = self.dead;
+            //if you have more than 2 hands somehow? i hope there arent any mods that add extra stomach slots
+            player_r.inventory = new string[self.grasps.Length];
             for(int i = 0; i < self.grasps.Length; i++)
             {
                 if (self.grasps[i] != null)
                 {
-                    player.inventory[i] = self.grasps[i].grabbed.abstractPhysicalObject.type.value;
+                    player_r.inventory[i] = self.grasps[i].grabbed.abstractPhysicalObject.type.value;
                 }
                 else
                 {
-                    player.inventory[i] = "";
+                    player_r.inventory[i] = "";
                 }
             }
             if (self.objectInStomach != null)
             {
-                player.stomach = self.objectInStomach.type.value;
+                player_r.stomach = self.objectInStomach.type.value;
             }
             else
             {
-                player.stomach = "";
+                player_r.stomach = "";
             }
-            player.food = self.FoodInStomach;
-            player.max_food = self.MaxFoodInStomach;
-            player.bodymode = self.bodyMode.value;
-            player.anim = self.animation.value;
-            player.anim_frame = self.animationFrame;
+            player_r.food = self.FoodInStomach;
+            player_r.max_food = self.MaxFoodInStomach;
+            player_r.bodymode = self.bodyMode.value;
+            player_r.anim = self.animation.value;
+            player_r.anim_frame = self.animationFrame;
 
+            //Abt to write the data OVERRIDES part of the hook
+            player_s.player = player_num;
+            if (player_s.partial[0] == 't')
+            {
+            self.bodyChunks[0].pos.x = player_s.x1;    
+            }
+            
+            if (player_s.partial[1] == 't')
+            {
+            self.bodyChunks[0].pos.y = player_s.y1;    
+            }
+        
+            if (player_s.partial[2] == 't')
+            {
+            self.bodyChunks[1].pos.x = player_s.x2;    
+            }
+            if (player_s.partial[3] == 't')
+            {
+            self.bodyChunks[1].pos.y = player_s.y2;    
+            }
+            if (player_s.partial[4] == 't')
+            {
+            self.bodyChunks[0].vel.x = player_s.x1v;    
+            }
+            if (player_s.partial[5] == 't')
+            {
+            self.bodyChunks[0].vel.y = player_s.y1v;    
+            }
+            if (player_s.partial[6] == 't')
+            {
+            self.bodyChunks[1].vel.x = player_s.x2v;    
+            }
+            if (player_s.partial[7] == 't')
+            {
+            self.bodyChunks[1].vel.y = player_s.y2v;    
+            }
+            if (player_s.partial[8] == 't')
+            {
+            self.stun = player_s.stunned;    
+            }
+            if (player_s.partial[9] == 't')
+            {
+            //self.dead = player_s.dead;    
+            //unfortunately setting dead to true doesn't actually kill you so i'm going to have to do it some other way
+            }
+            if (player_s.partial[10] == 't')
+            {
+            self.stun = player_s.food;    
+            }
+            if (player_s.partial[11] == 't')
+            {
+            self.stun = player_s.max_food;    
+            }
+
+            if (player_s.persistent == false)
+            {
+                player_s = new set_p_data();
+                p_d_overrides[player_num].partial = "ffffffffffff";
+            }
             //handles get_level()
             if (self.room != null)
             {

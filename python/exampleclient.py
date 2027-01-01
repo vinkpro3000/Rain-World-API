@@ -85,6 +85,17 @@ class rw_api:
         del response["ok"]
         del response["error"]
         return response
+    def set_player_info(self, player: int = 0, x1: float = None, y1: float = None, x2: float = None, y2: float = None, x1v: float = None, y1v: float = None, x2v: float = None, y2v: float = None, stun: int = None, dead: bool = None, food: int = None, max_food: int = None, persistent: bool = False):
+        #unfinished. I left out inv, stomach, bodymode, anim, and anim_frame because i have a feeling they're significantly more difficult to safely control so i'm leaving them for later.
+        self.msg_id += 1
+        #one liner monster
+        partial = "".join(
+            "f" if v is None else "t"
+            for v in (x1,y1,x2,y2,x1v,y1v,x2v,y2v,stun,dead,food,max_food)
+        )
+        data = {"message_id":self.msg_id,"com":"set_p_info","player":player,"x1":x1,"y1":y1,"x2":x2,"y2":y2,"x1v":x1v,"y1v":y1v,"x2v":x2v,"y2v":y2v,"stunned":stun,"dead":dead,"food":food,"max_food":max_food,"persistent":persistent,"partial":partial}
+        data = {k: v for k, v in data.items() if v is not None}
+        self.handle_msg(data)
     
     def get_player_inp(self, player: int):
         #if the player doesn't exist it'll return an error. i plan to add a command to check what players exist
@@ -167,7 +178,7 @@ if __name__ == "__main__":
     with rw_api(8888) as api:
         print("started")
         dir = 1
-        #the example controls the slugcat horizontally to walk towards a DangleFruit and eat it
+        #the example tps the slugcat 1 tile in whatever direction you try moving using wasd.
         while True:
             try:
                 api.get_lvl_objs()
@@ -180,12 +191,6 @@ if __name__ == "__main__":
                     else:
                         dir = -1
                     api.set_p_inp(0,dir)
-                else:
-                    api.set_p_inp(0,0,0,0,0,1)
-                    time.sleep(2)
-                    api.set_p_inp(0)
-                    print("Purpose fufilled")
-                    exit()
             except(ConnectionAbortedError):
                 print("RW_API server aborted")
                 break

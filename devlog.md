@@ -235,3 +235,27 @@ fixed it by moving client and server outside `rw_api_server` and made the loop w
 - exampleclient.py is growing quite big and I'm considering just making it an importable python library so anyone can use it easily. I've been told Python has good AI focused libraries but to be honest I haven't taken a look at them. If i decide to make Machine World primarily use python this will become a must.
 
 - I feel I need to focus more on commands that would benefit the AI side of things like manual tick advancements, room controls, game controls, etc
+
+## 2026/12/31: Last Entry of 2026! Added set_player_info command.
+
+**Did**
+- Created the `set_player_info` along with the `p_d_overrides`.
+
+**Learned**
+
+- More oneliner techniques
+
+**Problems**
+
+- The protocol file gets even more out of date with every push to this branch. I WILL tidy everything up once I decide that its time to merge.
+
+**Thoughts**
+
+- If you've actually been reading each individual devlog and checking the project files im sure you have noticed that the frequency AND quality of every push has degraded a bit. I'd say its the holiday season thats making it difficult for me to stay consistent. Infact im actually working on RW_API via my managed macbook (i can't emulate Rain World on this which caused me to create this branch so i can feel good about pushing unfinished code). Im not too sure how I will handle updates once school starts since i want to be able to work on this while away from my main PC but im sure I'll figure it out.
+
+- While the API isn't in a state where I'd feel ok releasing it as a standalone mod it is approaching the point where it could be used for a primitive machine learning experiment. All its missing is GAME control(like map,rng,spawns,etc), tick control, and a procedural level creation system(doesn't really concern RW_API)
+
+**Next**
+
+- Adding some quality of life commands and making exampleclient an importable library.
+- Adding game control commands
