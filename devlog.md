@@ -259,3 +259,21 @@ fixed it by moving client and server outside `rw_api_server` and made the loop w
 
 - Adding some quality of life commands and making exampleclient an importable library.
 - Adding game control commands
+
+## 2027/1/1: First entry of 2027! Turned exampleclient.py into an importable package.
+
+**Did**
+
+- Split most of `exampleclient` into an importable python package named `RW API`
+
+- Added the `tp_player` command (it just calls `set_player_info` and overrides the player's coords)
+
+
+**Thoughts**
+
+- I need to get manual game tick advancements via client commands alongside a fetch command for the room settings and game state set commands working before I even begin work on Machine World
+
+- I toyed around with the idea of updating partial persistent player data overrides but it isn't really worth implementing in my opinion.
+I have commented it out for now but will most likely erase what i wrote before merging with the main branch.
+
+- As we reach the end of winter break I think I will slow down development of this project. It will still recieve regular updates but they will be weekly compared to my current schedule of just working on this whenever i get the opportunity.

@@ -31,3 +31,11 @@ environment operations. Neural network training will live in
 
 A local installation of Rain World is required.
 The game and its proprietary files are not included.
+The importable python package and its example usage require python (tested on 3.15.3)
+
+## Installation
+
+MACOS/Linux:
+- python3 -m pip install -e "./RW API"
+Windows:
+- py -m pip install -e "./RW API"

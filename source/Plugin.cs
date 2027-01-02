@@ -219,7 +219,7 @@ public class RW_API_MAIN: BaseUnityPlugin
 
         public float y2v;
 
-        public int stunned;
+        public int stun;
 
         public string[] inventory;
 
@@ -263,7 +263,7 @@ public class RW_API_MAIN: BaseUnityPlugin
 
         public float y2v;
 
-        public int stunned;
+        public int stun;
 
         //public string[] inventory;
 
@@ -662,7 +662,7 @@ public class RW_API_MAIN: BaseUnityPlugin
             player_r.y1v = self.bodyChunks[0].vel.y;
             player_r.x2v = self.bodyChunks[1].vel.x;
             player_r.y2v = self.bodyChunks[1].vel.y;
-            player_r.stunned = self.stun;
+            player_r.stun = self.stun;
             player_r.dead = self.dead;
             //if you have more than 2 hands somehow? i hope there arent any mods that add extra stomach slots
             player_r.inventory = new string[self.grasps.Length];
@@ -729,7 +729,7 @@ public class RW_API_MAIN: BaseUnityPlugin
             }
             if (player_s.partial[8] == 't')
             {
-            self.stun = player_s.stunned;    
+            self.stun = player_s.stun;    
             }
             if (player_s.partial[9] == 't')
             {
